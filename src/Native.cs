@@ -132,6 +132,29 @@ namespace Wattcher
     {
         public const string Name = "Wattcher";
 
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        static extern int GetCurrentPackageFullName(ref int length, System.Text.StringBuilder name);
+
+        static bool? _packaged;
+
+        /// <summary>true quando o app roda instalado pela Microsoft Store (pacote MSIX).</summary>
+        public static bool IsPackaged
+        {
+            get
+            {
+                if (_packaged == null)
+                {
+                    try
+                    {
+                        int len = 0;
+                        _packaged = GetCurrentPackageFullName(ref len, null) != 15700; // 15700 = APPMODEL_ERROR_NO_PACKAGE
+                    }
+                    catch { _packaged = false; }
+                }
+                return _packaged.Value;
+            }
+        }
+
         public static string DataDir
         {
             get { return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name); }

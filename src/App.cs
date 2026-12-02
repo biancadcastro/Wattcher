@@ -464,6 +464,7 @@ namespace Wattcher
         /// <summary>Se o app antigo ("RedHorn Baterias") iniciava com o Windows, passa a iniciar o Wattcher.</summary>
         static void MigrateAutostart()
         {
+            if (AppInfo.IsPackaged) return;
             try
             {
                 using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
@@ -476,14 +477,46 @@ namespace Wattcher
             catch { }
         }
 
+        // Instalado pela Microsoft Store (MSIX), o Windows ignora a chave Run: o pacote usa a
+        // "tarefa de inicialização" declarada no AppxManifest (id WattcherStartup).
+        const string StartupTaskId = "WattcherStartup";
+
         static bool AutostartEnabled()
         {
+            if (AppInfo.IsPackaged)
+            {
+                try
+                {
+                    var task = Windows.ApplicationModel.StartupTask.GetAsync(StartupTaskId).AsTask().Result;
+                    var st = task.State;
+                    return st == Windows.ApplicationModel.StartupTaskState.Enabled || st == Windows.ApplicationModel.StartupTaskState.EnabledByPolicy;
+                }
+                catch { return false; }
+            }
             using (var k = Registry.CurrentUser.OpenSubKey(RunKey))
                 return k != null && k.GetValue(RunName) != null;
         }
 
         void ToggleAutostart()
         {
+            if (AppInfo.IsPackaged)
+            {
+                try
+                {
+                    var task = Windows.ApplicationModel.StartupTask.GetAsync(StartupTaskId).AsTask().Result;
+                    if (AutostartEnabled()) task.Disable();
+                    else
+                    {
+                        var st = task.RequestEnableAsync().AsTask().Result;
+                        if (st == Windows.ApplicationModel.StartupTaskState.DisabledByUser)
+                            MessageBox.Show("O início automático do Wattcher foi desligado nas Configurações do Windows (Aplicativos > Inicialização). Ligue por lá para ativar.",
+                                AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                }
+                catch (Exception ex) { Log.Write("startup task: " + ex.GetBaseException().Message); }
+                _autostart.Checked = AutostartEnabled();
+                return;
+            }
             using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
             {
                 if (AutostartEnabled()) k.DeleteValue(RunName, false);

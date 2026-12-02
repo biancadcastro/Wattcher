@@ -33,13 +33,20 @@ namespace Wattcher
         {
             m.ShowImageMargin = false;
             m.ShowCheckMargin = true;
-            m.Font = new Font("Segoe UI", 9f);
+            m.Font = new Font(MenuFont(), 9.5f);
             m.Padding = new Padding(4, 6, 4, 6);
             m.DropShadowEnabled = false; // a sombra vem do DWM, junto com os cantos redondos
             m.Opening += (s, e) => Prepare(m);
             m.HandleCreated += (s, e) => Round(m.Handle);
             m.ItemAdded += (s, e) => StyleItem(e.Item);
             foreach (ToolStripItem it in m.Items) StyleItem(it);
+        }
+
+        /// <summary>Fonte dos menus do Windows 11 (Segoe UI Variable), com Segoe UI como reserva.</summary>
+        static string MenuFont()
+        {
+            using (var f = new Font("Segoe UI Variable Text", 10f))
+                return f.Name == "Segoe UI Variable Text" ? f.Name : "Segoe UI";
         }
 
         static void StyleItem(ToolStripItem it)
@@ -134,20 +141,26 @@ namespace Wattcher
                 var mi = e.Item as ToolStripMenuItem;
                 if (mi != null && mi.Checked)
                     DrawGlyph(g, "", new Rectangle(w - CheckW, 0, CheckW - 8, e.Item.Height), _c.Accent, 12f);
-            }
 
-            protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
-            {
+                // O item inteiro (fundo, ícone e texto) é desenhado aqui, numa passada só: assim o texto
+                // nunca é pintado duas vezes por cima (o que o deixava grosso e irregular).
                 var item = e.Item;
                 var color = item.Enabled ? _c.Text : _c.Dim;
-                var rect = new Rectangle(TextX, 0, VisibleWidth(item) - TextX - CheckW, item.Height);
-                TextRenderer.DrawText(e.Graphics, item.Text, item.Font, rect, color,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
-
                 var glyph = item.Tag as string;
-                if (glyph != null) DrawGlyph(e.Graphics, glyph, new Rectangle(IconX, 0, IconW, item.Height), color, 15f);
-
+                if (glyph != null) DrawGlyph(g, glyph, new Rectangle(IconX, 0, IconW, item.Height), color, 15f);
+                g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; // tons de cinza, como os menus do Windows 11
+                using (var b = new SolidBrush(color))
+                using (var sf = (StringFormat)StringFormat.GenericTypographic.Clone())
+                {
+                    sf.FormatFlags |= StringFormatFlags.NoWrap;
+                    sf.LineAlignment = StringAlignment.Center;
+                    sf.Trimming = StringTrimming.EllipsisCharacter;
+                    sf.HotkeyPrefix = HotkeyPrefix.None;
+                    g.DrawString(item.Text, item.Font, b, new RectangleF(TextX, 0, w - TextX - CheckW, item.Height), sf);
+                }
             }
+
+            protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e) { }
 
             /// <summary>Largura que aparece de fato (o item às vezes se mede mais largo que o menu).</summary>
             static int VisibleWidth(ToolStripItem item)

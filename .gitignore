@@ -4,3 +4,8 @@ tools/bin/
 
 # rascunhos e prévias da criação da marca
 docs/marca/
+
+# ferramentas do Windows SDK e saidas do empacotamento
+tools/sdk/
+packaging/layout/
+packaging/out/

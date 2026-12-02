@@ -107,7 +107,7 @@ O Windows 11 não tem uma forma oficial de colocar conteúdo dentro da barra de 
 
 ## Privacidade
 
-O Wattcher não se conecta à internet e não coleta nenhum dado. Ele só lê, no próprio PC, a bateria dos aparelhos conectados.
+O Wattcher não se conecta à internet e não coleta nenhum dado. Ele só lê, no próprio PC, a bateria dos aparelhos conectados. Veja a [política de privacidade](PRIVACY.md).
 
 ## Licença
 
