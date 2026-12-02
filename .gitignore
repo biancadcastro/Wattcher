@@ -1,0 +1,6 @@
+# executáveis gerados pelo build.ps1 e pelas ferramentas
+bin/
+tools/bin/
+
+# rascunhos e prévias da criação da marca
+docs/marca/
