@@ -39,6 +39,8 @@ namespace Wattcher
                 case DeviceKind.Mouse: return "";
                 case DeviceKind.Teclado: return "";
                 case DeviceKind.Fone: return "";
+                case DeviceKind.Controle: return "\uE7FC";
+                case DeviceKind.Caixa: return "\uE7F5";
                 default: return "";
             }
         }

@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace Wattcher
 {
-    /// <summary>Descobre quais AirPods (modelo e nome) estão pareados neste PC.</summary>
+    /// <summary>Descobre quais fones da Apple (AirPods e Beats: modelo e nome) estão pareados neste PC.</summary>
     internal static class ApplePaired
     {
         public static HashSet<ushort> Models(out string name)
@@ -24,7 +24,7 @@ namespace Wattcher
                     if (name == null && id.StartsWith(@"BTHENUM\DEV_", StringComparison.OrdinalIgnoreCase))
                     {
                         var n = (string)o["Name"];
-                        if (n != null && n.IndexOf("AirPods", StringComparison.OrdinalIgnoreCase) >= 0) name = n;
+                        if (n != null && Regex.IsMatch(n, "AirPods|Beats|Powerbeats", RegexOptions.IgnoreCase)) name = n;
                     }
                 }
             }

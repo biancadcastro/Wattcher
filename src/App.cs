@@ -97,6 +97,7 @@ namespace Wattcher
             LoadCache();
             ApplyLayout();
             StartAirPods();
+            try { Gamepads.Start(); } catch { }
             _timer = new System.Windows.Forms.Timer { Interval = (int)PollEvery.TotalMilliseconds };
             _timer.Tick += (s, e) => PollNow();
             _timer.Start();
@@ -114,11 +115,26 @@ namespace Wattcher
             Task.Factory.StartNew(() =>
             {
                 var found = new List<DeviceReading>();
-                bool bleOk = true, logiOk = true;
-                try { found.AddRange(PollLogitech()); } catch (Exception ex) { logiOk = false; ResetReceivers(); Log.Write("logitech: " + ex); }
-                try { found.AddRange(BleBattery.PollAsync().Result); } catch (Exception ex) { bleOk = false; Log.Write("bluetooth: " + ex.GetBaseException().Message); }
+                // fontes que responderam nesta rodada (as outras não marcam aparelhos como "sem sinal")
+                var ok = new HashSet<string>();
+                Action<string, Func<IEnumerable<DeviceReading>>> source = (prefix, read) =>
+                {
+                    try
+                    {
+                        foreach (var r in read())
+                            if (!found.Any(f => f.Id == r.Id)) found.Add(r); // a primeira fonte vence (a mais precisa vem antes)
+                        ok.Add(prefix);
+                    }
+                    catch (Exception ex) { Log.Write(prefix + " " + ex.GetBaseException().Message); }
+                };
+                source("logi:", () => { try { return PollLogitech(); } catch { ResetReceivers(); throw; } });
+                source("bt:", () => BleBattery.PollAsync().Result);      // GATT: leitura ao vivo
+                source("bt:", BluetoothPnp.Poll);                         // o que o Windows já sabe (clássico e LE)
+                source("pad:", Gamepads.Poll);
+                source("hid:", HidBattery.Poll);
+                ok.Add("sony:"); ok.Add("razer:");
                 Log.Write("leitura: " + string.Join(", ", found.Select(r => r.Name + " " + r.Percent + "%")) + " | receptores: " + (_receivers == null ? 0 : _receivers.Count));
-                _ui.Post(_ => { ApplyPoll(found, bleOk, logiOk); Interlocked.Exchange(ref _polling, 0); }, null);
+                _ui.Post(_ => { ApplyPoll(found, ok); Interlocked.Exchange(ref _polling, 0); }, null);
             }, TaskCreationOptions.LongRunning);
         }
 
@@ -182,7 +198,7 @@ namespace Wattcher
                 foreach (var line in System.IO.File.ReadAllLines(CachePath))
                 {
                     var f = line.Split('\t');
-                    if (f.Length < 8) continue;
+                    if (f.Length < 8 || f[0].StartsWith("ble:")) continue;
                     var r = new DeviceReading { Id = f[0], Name = f[1], Kind = (DeviceKind)int.Parse(f[2]), Percent = P2(f[3]),
                         Left = P2(f[5]), Right = P2(f[6]), Case = P2(f[7]), Source = "última leitura salva", Approximate = f[0] == "airpods" };
                     Update(r);
@@ -219,7 +235,7 @@ namespace Wattcher
             catch { _airpods = null; }
         }
 
-        void ApplyPoll(List<DeviceReading> found, bool bleOk, bool logiOk)
+        void ApplyPoll(List<DeviceReading> found, HashSet<string> ok)
         {
             var seen = new HashSet<string>();
             foreach (var r in found) { Update(r); seen.Add(r.Id); }
@@ -227,7 +243,8 @@ namespace Wattcher
             {
                 var id = kv.Key;
                 var en = kv.Value;
-                bool polled = id.StartsWith("logi:") ? logiOk : id.StartsWith("ble:") ? bleOk : false;
+                int colon = id.IndexOf(':');
+                bool polled = colon > 0 && ok.Contains(id.Substring(0, colon + 1)) && (ok.Contains("hid:") || !(id.StartsWith("sony:") || id.StartsWith("razer:")));
                 if (id == "airpods") en.Stale = DateTime.Now - en.LastSeen > AirPodsStale;
                 else if (!polled && !seen.Contains(id) && en.Reading.Source == "última leitura salva") en.Stale = true;
                 else if (polled && !seen.Contains(id)) en.Stale = true;

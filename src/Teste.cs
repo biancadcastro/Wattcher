@@ -26,6 +26,18 @@ namespace Wattcher
                 rx.Dispose();
             }
 
+            Console.WriteLine("== Bluetooth (Windows: clássico e LE) ==");
+            try { foreach (var r in BluetoothPnp.Poll()) Print(r); }
+            catch (Exception ex) { Console.WriteLine("erro: " + ex.Message); }
+
+            Console.WriteLine("== Controles de jogo ==");
+            try { Gamepads.Start(); Thread.Sleep(1500); foreach (var r in Gamepads.Poll()) Print(r); }
+            catch (Exception ex) { Console.WriteLine("erro: " + ex.Message); }
+
+            Console.WriteLine("== HID (padrão, PlayStation, Razer) ==");
+            try { foreach (var r in HidBattery.Poll()) Print(r); }
+            catch (Exception ex) { Console.WriteLine("erro: " + ex.Message); }
+
             Console.WriteLine("== AirPods (15 s) ==");
             string name;
             var models = ApplePaired.Models(out name);

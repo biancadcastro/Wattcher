@@ -9,7 +9,7 @@ using Windows.Devices.Enumeration;
 
 namespace Wattcher
 {
-    internal enum DeviceKind { Mouse, Teclado, Fone, Outro }
+    internal enum DeviceKind { Mouse, Teclado, Fone, Controle, Caixa, Outro }
 
     internal sealed class DeviceReading
     {
@@ -65,9 +65,9 @@ namespace Wattcher
                     var bytes = val.Value.Bytes();
                     if (bytes.Length == 0) return null;
                     var r = new DeviceReading();
-                    r.Id = "ble:" + dev.BluetoothAddress.ToString("X12");
+                    r.Id = "bt:" + dev.BluetoothAddress.ToString("X12");
                     r.Name = string.IsNullOrEmpty(dev.Name) ? "Bluetooth" : dev.Name;
-                    r.Kind = KindFromAppearance(dev.Appearance);
+                    r.Kind = KindFromAppearance(dev.Appearance, r.Name);
                     r.Source = "Bluetooth (serviço de bateria)";
                     r.Percent = bytes[0];
                     return r;
@@ -79,16 +79,18 @@ namespace Wattcher
             }
         }
 
-        static DeviceKind KindFromAppearance(BluetoothLEAppearance a)
+        static DeviceKind KindFromAppearance(BluetoothLEAppearance a, string name)
         {
-            if (a == null) return DeviceKind.Outro;
-            if (a.Category == BluetoothLEAppearanceCategories.HumanInterfaceDevice)
+            var guess = Kinds.FromName(name);
+            if (guess != DeviceKind.Outro) return guess;
+            if (a != null && a.Category == BluetoothLEAppearanceCategories.HumanInterfaceDevice)
             {
-                if (a.SubCategory == BluetoothLEAppearanceSubcategories.Keyboard) return DeviceKind.Teclado;
                 if (a.SubCategory == BluetoothLEAppearanceSubcategories.Mouse) return DeviceKind.Mouse;
+                if (a.SubCategory == BluetoothLEAppearanceSubcategories.Gamepad || a.SubCategory == BluetoothLEAppearanceSubcategories.Joystick) return DeviceKind.Controle;
+                // teclados (Attack Shark incluso) costumam anunciar HID genérico
+                return DeviceKind.Teclado;
             }
-            // vários teclados (Attack Shark incluso) anunciam aparência genérica
-            return DeviceKind.Teclado;
+            return DeviceKind.Outro;
         }
     }
 

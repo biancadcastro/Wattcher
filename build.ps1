@@ -11,10 +11,10 @@ New-Item -ItemType Directory -Force $out | Out-Null
 $refs = @(
     "$fw\System.Runtime.dll", "$fw\System.Runtime.InteropServices.WindowsRuntime.dll",
     "$fw\System.Threading.Tasks.dll", "$fw\System.Management.dll", "$fw\System.Windows.Forms.dll", "$fw\System.Drawing.dll",
-    "$wm\Windows.Foundation.winmd", "$wm\Windows.Devices.winmd", "$wm\Windows.Storage.winmd"
+    "$wm\Windows.Foundation.winmd", "$wm\Windows.Devices.winmd", "$wm\Windows.Storage.winmd", "$wm\Windows.Gaming.winmd", "$wm\Windows.System.winmd", "$fw\System.Core.dll"
 ) | ForEach-Object { "/r:$_" }
 
-$common = @('Native.cs', 'Logitech.cs', 'Bluetooth.cs', 'Apple.cs', 'WinRt.cs', 'AssemblyInfo.cs') | ForEach-Object { Join-Path $root "src\$_" }
+$common = @('Native.cs', 'Logitech.cs', 'Bluetooth.cs', 'Apple.cs', 'WinRt.cs', 'Dispositivos.cs', 'AssemblyInfo.cs') | ForEach-Object { Join-Path $root "src\$_" }
 
 if ($Teste) {
     & "$fw\csc.exe" /nologo /target:exe /platform:x64 /optimize "/out:$out\WattcherTeste.exe" @refs @common (Join-Path $root 'src\Teste.cs')

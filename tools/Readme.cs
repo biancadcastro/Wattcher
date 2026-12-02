@@ -48,8 +48,10 @@ static class Readme
             using (var b = Banner(1280 * scale, 640 * scale)) b.Save(Path.Combine(dir, scale == 1 ? "banner.png" : "banner@2x.png"), ImageFormat.Png);
 
         // ---------- 2. widget na barra (recorte do lado direito) ----------
-        using (var bar = Taskbar(widget, items, 760, S, false)) bar.Save(Path.Combine(dir, "widget-barra.png"), ImageFormat.Png);
-        using (var bar = Taskbar(widget, items, 760, S, true)) bar.Save(Path.Combine(dir, "widget-barra-claro.png"), ImageFormat.Png);
+        using (var bar = Taskbar(widget, items, 470, S, false)) using (var r = Corners(bar, 8 * S)) r.Save(Path.Combine(dir, "widget-barra.png"), ImageFormat.Png);
+        using (var bar = Taskbar(widget, items, 470, S, true)) using (var r = Corners(bar, 8 * S)) r.Save(Path.Combine(dir, "widget-barra-claro.png"), ImageFormat.Png);
+        // aviso no tema claro também (o README troca conforme o tema do GitHub)
+        using (var t = Toast(S, true)) using (var framed = Floating(t, 8 * S, 28 * S)) framed.Save(Path.Combine(dir, "aviso-claro.png"), ImageFormat.Png);
 
         // ---------- 3. painel ----------
         var painel = new Painel(() => items, () => { });
@@ -61,7 +63,7 @@ static class Readme
             framed.Save(Path.Combine(dir, "painel-claro.png"), ImageFormat.Png);
 
         // ---------- 4. aviso de bateria baixa ----------
-        using (var t = Toast(S)) using (var framed = Floating(t, 8 * S, 28 * S)) framed.Save(Path.Combine(dir, "aviso.png"), ImageFormat.Png);
+        using (var t = Toast(S, false)) using (var framed = Floating(t, 8 * S, 28 * S)) framed.Save(Path.Combine(dir, "aviso.png"), ImageFormat.Png);
 
         // ---------- 5. destaque: área de trabalho com barra, widget e painel ----------
         using (var hero = Hero(widget, painel, items, S)) hero.Save(Path.Combine(dir, "destaque.png"), ImageFormat.Png);
@@ -70,6 +72,21 @@ static class Readme
     }
 
     // ================= peças =================
+
+    /// <summary>Arredonda os cantos de uma imagem (fundo transparente fora do arredondado).</summary>
+    static Bitmap Corners(Bitmap src, float radius)
+    {
+        var bmp = new Bitmap(src.Width, src.Height, PixelFormat.Format32bppArgb);
+        using (var g = Graphics.FromImage(bmp))
+        using (var p = Round(new RectangleF(0, 0, src.Width, src.Height), radius))
+        using (var brush = new TextureBrush(src))
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(Color.Transparent);
+            g.FillPath(brush, p);
+        }
+        return bmp;
+    }
 
     static GraphicsPath Round(RectangleF r, float rad)
     {
@@ -194,7 +211,7 @@ static class Readme
     }
 
     /// <summary>Notificação do Windows 11 com o aviso de bateria baixa do Wattcher.</summary>
-    static Bitmap Toast(float s)
+    static Bitmap Toast(float s, bool light)
     {
         int w = (int)(364 * s), h = (int)(112 * s);
         var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
@@ -202,7 +219,7 @@ static class Readme
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-            g.Clear(Color.FromArgb(0x2B, 0x2B, 0x2B));
+            g.Clear(light ? Color.FromArgb(0xF9, 0xF9, 0xF9) : Color.FromArgb(0x2B, 0x2B, 0x2B));
             string text = Fam("Segoe UI Variable Text", "Segoe UI");
             string semi = Fam("Segoe UI Variable Text Semibold", "Segoe UI Semibold");
             // cabeçalho: ícone do app + nome
@@ -211,13 +228,13 @@ static class Readme
                 g.FillPath(tile, p);
             Symbol(g, 16 * s + 2 * s, 14 * s + 2 * s, 12 * s / 96f, Soft, Green);
             using (var f = new Font(text, 12f * s, GraphicsUnit.Pixel))
-            using (var b = new SolidBrush(Color.FromArgb(0xC8, 0xC8, 0xC8)))
+            using (var b = new SolidBrush(light ? Color.FromArgb(0x5F, 0x5F, 0x5F) : Color.FromArgb(0xC8, 0xC8, 0xC8)))
                 g.DrawString("Wattcher", f, b, 40 * s, 13 * s);
             using (var f = new Font(semi, 14f * s, GraphicsUnit.Pixel))
-            using (var b = new SolidBrush(Color.White))
+            using (var b = new SolidBrush(light ? Color.FromArgb(0x1A, 0x1A, 0x1A) : Color.White))
                 g.DrawString("Bateria baixa", f, b, 16 * s, 42 * s);
             using (var f = new Font(text, 13f * s, GraphicsUnit.Pixel))
-            using (var b = new SolidBrush(Color.FromArgb(0xD0, 0xD0, 0xD0)))
+            using (var b = new SolidBrush(light ? Color.FromArgb(0x3A, 0x3A, 0x3A) : Color.FromArgb(0xD0, 0xD0, 0xD0)))
                 g.DrawString("G502 X LIGHTSPEED está com 18%. Hora de carregar.", f, b, new RectangleF(16 * s, 64 * s, w - 32 * s, 40 * s));
         }
         return bmp;
